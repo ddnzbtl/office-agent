@@ -2,6 +2,30 @@
 
 基于 **Spring Boot 3.3.5 + Java 17 + Spring AI Alibaba（通义千问）+ MySQL 8 + Milvus** 构建的企业级智能办公 AI Agent 工程，支持多轮对话编排、RAG 知识库检索、多模态产物生成、写操作二次确认护栏与全链路可观测审计。
 
+## 界面预览
+
+### 1. 控制台首页
+![控制台首页](docs/images/dashboard.png)
+
+### 2. 智能对话（多轮记忆 · 流式推送 · Markdown 渲染）
+![智能对话](docs/images/chat.png)
+
+### 3. 移动简版（领导简报）
+![移动简版](docs/images/mobile.png)
+
+### 4. 大屏指挥舱（实时态势 & 跨系统 ERP/CRM/考勤）
+![大屏指挥舱](docs/images/command-center.png)
+
+![跨系统运营态势](docs/images/command-center-erp.png)
+
+### 5. 运营概览与数据分析
+![运营概览](docs/images/admin-overview.png)
+
+### 6. 组织主数据（人员管理 & 部门管理）
+![人员管理](docs/images/admin-org.png)
+
+![部门管理](docs/images/admin-depts.png)
+
 ## 核心能力
 
 - **Agent 编排与流式交互**：基于 `ChatClient` + `MessageChatMemoryAdvisor` 实现 MySQL 多轮记忆持久化（`chat_memory`）与 ReAct 工具调用；支持显式任务计划卡（`TaskPlanService`）、思考链轨迹及 SSE 流式进度推送（`/api/agent/chat/stream`），异步任务由有界自定义线程池（`sseExecutor`）隔离执行。

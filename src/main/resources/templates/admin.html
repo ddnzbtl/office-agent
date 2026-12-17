@@ -180,25 +180,42 @@
         </section>
 
         <div class="card" id="knowledge">
-            <h2>知识库治理</h2>
-            <p class="muted">上传 Markdown 制度文档，自动入库并热重载 memory 检索。</p>
-            <form id="knowledgeUploadForm" enctype="multipart/form-data" class="toolbar">
-                <input type="file" name="file" accept=".md" required>
-                <button class="btn" type="submit">上传</button>
+            <div class="chart-card-head">
+                <div>
+                    <h2>知识库治理</h2>
+                    <p class="muted">上传 Markdown（<code>.md</code>）制度文档，自动落盘入库并实时热重载检索。</p>
+                </div>
+                <span class="chart-badge" th:text="|自定义 ${#lists.size(knowledgeDocs)} 篇|">自定义 0 篇</span>
+            </div>
+            <form id="knowledgeUploadForm" enctype="multipart/form-data" class="kb-upload-form">
+                <label class="kb-dropzone" id="kbDropzone" for="kbFileInput">
+                    <input id="kbFileInput" type="file" name="file" accept=".md" required class="kb-file-hidden">
+                    <div class="kb-drop-icon">MD</div>
+                    <div class="kb-drop-text">
+                        <strong id="kbFileName">点击选择或拖拽 Markdown 文件到此处</strong>
+                        <span id="kbFileHint">支持 <code>.md</code> 格式 · 上传后即时生效</span>
+                    </div>
+                </label>
+                <button class="btn kb-submit-btn" id="kbUploadBtn" type="submit">开始上传</button>
             </form>
-            <p class="muted" id="uploadResult"></p>
-            <table>
-                <thead><tr><th>Key</th><th>标题</th><th>类型</th><th>上传人</th><th>更新时间</th></tr></thead>
-                <tbody>
-                <tr th:each="d : ${knowledgeDocs}">
-                    <td th:text="${d.docKey()}">-</td>
-                    <td th:text="${d.title()}">-</td>
-                    <td th:text="${d.sourceType()}">-</td>
-                    <td th:text="${d.uploadedBy()}">-</td>
-                    <td th:text="${d.updatedAt()}">-</td>
-                </tr>
-                </tbody>
-            </table>
+            <div class="kb-status" id="uploadResult" hidden></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Key</th><th>标题</th><th>类型</th><th>上传人</th><th>更新时间</th></tr></thead>
+                    <tbody>
+                    <tr th:each="d : ${knowledgeDocs}">
+                        <td><code th:text="${d.docKey()}">-</code></td>
+                        <td th:text="${d.title()}">-</td>
+                        <td><span class="badge active" th:text="${d.sourceType()}">-</span></td>
+                        <td th:text="${d.uploadedBy()}">-</td>
+                        <td class="muted" style="white-space:nowrap" th:text="${d.updatedAt()}">-</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(knowledgeDocs)}">
+                        <td colspan="5" class="kb-empty">暂无自定义上传文档（系统已内置基础制度文档，可点击或拖拽上方区域补充）</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
         <div class="dash-ops-grid" id="artifacts">
@@ -220,13 +237,13 @@
             <div class="card">
                 <h2>生成的 PPT / 图片</h2>
                 <table>
-                    <thead><tr><th>编号</th><th>类型</th><th>标题</th><th>下载</th></tr></thead>
+                    <thead><tr><th>编号</th><th>类型</th><th>标题</th><th style="white-space:nowrap;text-align:right">操作</th></tr></thead>
                     <tbody>
                     <tr th:each="a : ${artifacts}">
-                        <td th:text="${a.artifactNo()}">-</td>
-                        <td th:text="${a.kind()}">-</td>
+                        <td><code th:text="${a.artifactNo()}">-</code></td>
+                        <td><span class="badge" th:text="${a.kind()}">-</span></td>
                         <td th:text="${a.title()}">-</td>
-                        <td><a th:href="@{|/api/artifacts/${a.artifactNo()}/download|}">下载</a></td>
+                        <td style="white-space:nowrap;text-align:right"><a class="btn btn-secondary btn-sm" th:href="@{|/api/artifacts/${a.artifactNo()}/download|}">下载</a></td>
                     </tr>
                     </tbody>
                 </table>
@@ -298,19 +315,85 @@
 <script>
 (function () {
   const form = document.getElementById('knowledgeUploadForm');
-  if (!form) return;
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    const fd = new FormData(form);
-    const res = await fetch('/api/admin/knowledge/upload', { method: 'POST', body: fd });
-    const box = document.getElementById('uploadResult');
-    if (!res.ok) {
-      box.textContent = '上传失败 HTTP ' + res.status;
+  const fileInput = document.getElementById('kbFileInput');
+  const dropzone = document.getElementById('kbDropzone');
+  const fileNameEl = document.getElementById('kbFileName');
+  const fileHintEl = document.getElementById('kbFileHint');
+  const uploadBtn = document.getElementById('kbUploadBtn');
+  const box = document.getElementById('uploadResult');
+  if (!form || !fileInput) return;
+
+  function showSelected(file) {
+    if (!file) {
+      fileNameEl.textContent = '点击选择或拖拽 Markdown 文件到此处';
+      fileHintEl.innerHTML = '支持 <code>.md</code> 格式 · 上传后即时生效';
+      dropzone.classList.remove('has-file');
       return;
     }
-    const data = await res.json();
-    box.textContent = '已上传 ' + data.docKey + '（' + data.chars + ' 字），刷新页面可在列表看到。';
-    setTimeout(function () { location.reload(); }, 800);
+    const kb = (file.size / 1024).toFixed(1);
+    fileNameEl.textContent = file.name;
+    fileHintEl.textContent = '已选择 · ' + kb + ' KB · 点击右侧「开始上传」入库';
+    dropzone.classList.add('has-file');
+  }
+
+  fileInput.addEventListener('change', function () {
+    showSelected(fileInput.files && fileInput.files[0]);
+  });
+
+  if (dropzone) {
+    dropzone.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', function () {
+      dropzone.classList.remove('dragover');
+    });
+    dropzone.addEventListener('drop', function (e) {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.md')) {
+        box.hidden = false;
+        box.className = 'kb-status err';
+        box.textContent = '仅支持上传 .md 格式的 Markdown 文档。';
+        return;
+      }
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      showSelected(file);
+    });
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (!fileInput.files || !fileInput.files.length) return;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = '上传中…';
+    box.hidden = true;
+    try {
+      const fd = new FormData(form);
+      const res = await fetch('/api/admin/knowledge/upload', { method: 'POST', body: fd });
+      if (!res.ok) {
+        box.hidden = false;
+        box.className = 'kb-status err';
+        box.textContent = '上传失败（HTTP ' + res.status + '），请确认已使用管理员账号登录。';
+        return;
+      }
+      const data = await res.json();
+      box.hidden = false;
+      box.className = 'kb-status ok';
+      box.textContent = '上传成功：' + data.docKey + '（共 ' + data.chars + ' 字），正在刷新列表…';
+      setTimeout(function () { location.reload(); }, 800);
+    } catch (err) {
+      box.hidden = false;
+      box.className = 'kb-status err';
+      box.textContent = '网络异常，上传失败。';
+    } finally {
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = '开始上传';
+    }
   });
 })();
 </script>

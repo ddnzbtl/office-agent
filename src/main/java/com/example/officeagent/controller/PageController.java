@@ -112,13 +112,6 @@ public class PageController {
         return "plugins";
     }
 
-    /** 第四章课前：SSE / SseEmitter 专项实验页（不掺大模型）。 */
-    @GetMapping("/learn/sse")
-    public String learnSse(Model model) {
-        model.addAttribute("navActive", "learn-sse");
-        return "learn-sse";
-    }
-
     @GetMapping("/m")
     public String mobile(Model model) {
         model.addAttribute("navActive", "mobile");

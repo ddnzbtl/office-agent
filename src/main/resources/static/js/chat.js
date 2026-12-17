@@ -77,11 +77,91 @@
       .replace(/"/g, '&quot;');
   }
 
-  function linkifyArtifactUrls(text) {
-    const escaped = escapeHtml(text || '');
-    return escaped.replace(/(\/api\/artifacts\/[A-Za-z0-9_-]+\/download)/g, function (url) {
-      return '<a href="' + url + '" target="_blank" rel="noopener">' + url + '</a>';
+  function renderInlineMarkdown(escapedLine) {
+    let s = escapedLine;
+    // 行内代码 `code`
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    // Markdown 链接 [文本](url)，仅放行 http/https/站内路径防 XSS
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, label, url) {
+      if (/^(https?:\/\/|\/)/i.test(url)) {
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+      }
+      return label;
     });
+    // 裸露的 /api/artifacts/.../download 链接
+    s = s.replace(/(^|[\s(])(\/api\/artifacts\/[A-Za-z0-9_-]+\/download)/g, function (_, pre, url) {
+      return pre + '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+    });
+    // 加粗 **text**
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    // 斜体 *text*
+    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    return s;
+  }
+
+  function linkifyArtifactUrls(text) {
+    const src = String(text || '').replace(/\r\n?/g, '\n');
+    if (!src.trim()) return '';
+    // 先提取围栏代码块 ```...```，避免内部被行内规则误解析
+    const codeBlocks = [];
+    const withPlaceholders = src.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, function (_, lang, code) {
+      const idx = codeBlocks.length;
+      codeBlocks.push('<pre class="md-pre"><code>' + escapeHtml(code.replace(/\n$/, '')) + '</code></pre>');
+      return '\n@@CODEBLOCK_' + idx + '@@\n';
+    });
+
+    const lines = withPlaceholders.split('\n');
+    const out = [];
+    let inUl = false;
+    let inOl = false;
+    function closeLists() {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      const cbMatch = /^@@CODEBLOCK_(\d+)@@$/.exec(trimmed);
+      if (cbMatch) {
+        closeLists();
+        out.push(codeBlocks[Number(cbMatch[1])]);
+        continue;
+      }
+      if (!trimmed) {
+        closeLists();
+        continue;
+      }
+      if (/^([-*_])\1{2,}$/.test(trimmed)) {
+        closeLists();
+        out.push('<hr class="md-hr">');
+        continue;
+      }
+      const hMatch = /^(#{1,4})\s+(.+)$/.exec(trimmed);
+      if (hMatch) {
+        closeLists();
+        const level = Math.min(hMatch[1].length + 1, 5);
+        out.push('<h' + level + ' class="md-h">' + renderInlineMarkdown(escapeHtml(hMatch[2])) + '</h' + level + '>');
+        continue;
+      }
+      const ulMatch = /^[-*•]\s+(.+)$/.exec(trimmed);
+      if (ulMatch) {
+        if (inOl) { out.push('</ol>'); inOl = false; }
+        if (!inUl) { out.push('<ul class="md-list">'); inUl = true; }
+        out.push('<li>' + renderInlineMarkdown(escapeHtml(ulMatch[1])) + '</li>');
+        continue;
+      }
+      const olMatch = /^\d+\.\s+(.+)$/.exec(trimmed);
+      if (olMatch) {
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (!inOl) { out.push('<ol class="md-list">'); inOl = true; }
+        out.push('<li>' + renderInlineMarkdown(escapeHtml(olMatch[1])) + '</li>');
+        continue;
+      }
+      closeLists();
+      out.push('<p class="md-p">' + renderInlineMarkdown(escapeHtml(trimmed)) + '</p>');
+    }
+    closeLists();
+    return out.join('');
   }
 
   function bindWelcomeChips() {
@@ -432,7 +512,8 @@
       const name = eventName;
       eventName = 'message';
       if (name === 'token') {
-        msgRefs.body.textContent += raw;
+        msgRefs.streamedText = (msgRefs.streamedText || '') + raw;
+        msgRefs.body.innerHTML = linkifyArtifactUrls(msgRefs.streamedText);
         scrollChatToBottom();
       } else if (name === 'plan') {
         try {
