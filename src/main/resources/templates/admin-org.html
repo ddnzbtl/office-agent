@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人员管理 - 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar">
+        <div>
+            <h1>人员管理</h1>
+            <p class="sub">维护邮箱、部门、角色等主数据；通讯录与邮件发送会实时读取此处信息</p>
+        </div>
+        <div class="page-actions">
+            <label class="muted"><input type="checkbox" id="showInactive" checked> 含停用</label>
+            <button class="btn" type="button" id="btnCreate">新建人员</button>
+        </div>
+    </header>
+    <main class="app-content">
+        <div id="flash" class="flash" style="display:none"></div>
+        <div class="card">
+            <div class="toolbar" style="margin-bottom:12px">
+                <input id="keyword" type="search" placeholder="搜索工号 / 姓名 / 邮箱 / 部门…">
+            </div>
+            <div class="table-wrap">
+                <table id="empTable">
+                    <thead>
+                    <tr>
+                        <th>工号</th><th>姓名</th><th>职位</th><th>部门</th>
+                        <th>邮箱</th><th>手机</th><th>角色</th><th>状态</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${employees}" th:attr="data-id=${e.id()},data-status=${e.status()}">
+                        <td th:text="${e.empNo()}">-</td>
+                        <td th:text="${e.name()}">-</td>
+                        <td th:text="${e.title()}">-</td>
+                        <td th:text="${e.deptName()}">-</td>
+                        <td th:text="${e.email()}">-</td>
+                        <td th:text="${e.phone()}">-</td>
+                        <td th:text="${e.roleCode()}">-</td>
+                        <td>
+                            <span class="badge" th:classappend="${e.status() == 'ACTIVE'} ? ' active' : ' inactive'"
+                                  th:text="${e.status()}">ACTIVE</span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-ghost btn-edit" type="button" th:attr="data-id=${e.id()}">编辑</button>
+                            <button class="btn btn-sm btn-danger btn-off" type="button"
+                                    th:if="${e.status() == 'ACTIVE'}" th:attr="data-id=${e.id()}">停用</button>
+                            <button class="btn btn-sm btn-off-on" type="button"
+                                    th:if="${e.status() != 'ACTIVE'}" th:attr="data-id=${e.id()}">启用</button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="modal-mask" id="empModal">
+    <div class="modal">
+        <h3 id="modalTitle">编辑人员</h3>
+        <form id="empForm">
+            <input type="hidden" id="empId">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>工号 *</label>
+                    <input id="empNo" required>
+                </div>
+                <div class="form-field">
+                    <label>姓名 *</label>
+                    <input id="name" required>
+                </div>
+                <div class="form-field">
+                    <label>职位</label>
+                    <input id="title">
+                </div>
+                <div class="form-field">
+                    <label>部门 *</label>
+                    <select id="deptId" required>
+                        <option th:each="d : ${depts}" th:value="${d.id()}" th:text="${d.name() + ' (' + d.code() + ')'}">-</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>邮箱 *</label>
+                    <input id="email" type="email" required placeholder="用于真实邮件发送">
+                </div>
+                <div class="form-field">
+                    <label>手机</label>
+                    <input id="phone">
+                </div>
+                <div class="form-field">
+                    <label>角色</label>
+                    <select id="roleCode">
+                        <option value="EMPLOYEE">EMPLOYEE</option>
+                        <option value="SALES">SALES</option>
+                        <option value="MANAGER">MANAGER</option>
+                        <option value="DIRECTOR">DIRECTOR</option>
+                        <option value="HR">HR</option>
+                        <option value="FINANCE">FINANCE</option>
+                        <option value="ADMIN_STAFF">ADMIN_STAFF</option>
+                        <option value="ADMIN">ADMIN</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>状态</label>
+                    <select id="status">
+                        <option value="ACTIVE">ACTIVE</option>
+                        <option value="INACTIVE">INACTIVE</option>
+                    </select>
+                </div>
+                <div class="form-field full">
+                    <label>飞书 OpenId</label>
+                    <input id="feishuOpenId" placeholder="ou_xxx，可空">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" id="btnCancel">取消</button>
+                <button class="btn" type="submit">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:src="@{/js/org-admin.js}"></script>
+</body>
+</html>

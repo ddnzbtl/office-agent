@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What-if 模拟</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar"><div><h1>What-if 模拟</h1><p class="sub">交互式滑杆 · 区域涨跌对全年影响</p></div></header>
+    <main class="app-content">
+        <div class="card" style="padding:16px">
+            <div class="toolbar" style="gap:12px;flex-wrap:wrap">
+                <label>区域
+                    <select id="regionSel"><option>华东</option><option>华北</option><option>华南</option></select>
+                </label>
+                <label>涨跌 <strong id="pctLabel">+10%</strong>
+                    <input id="pctRange" type="range" min="-30" max="40" value="10" style="width:220px">
+                </label>
+                <button class="btn" id="runBtn" type="button">模拟</button>
+            </div>
+            <p id="narrative" class="muted" style="margin:12px 0"></p>
+            <canvas id="simChart" height="120"></canvas>
+            <pre id="rawBox" class="muted" style="margin-top:12px;font-size:.8rem"></pre>
+        </div>
+    </main>
+</div>
+<script>
+(function(){
+  let chart;
+  async function run(){
+    const region = document.getElementById('regionSel').value;
+    const delta = document.getElementById('pctRange').value;
+    document.getElementById('pctLabel').textContent = (delta>=0?'+':'')+delta+'%';
+    const res = await fetch('/api/experience/whatif?region='+encodeURIComponent(region)+'&deltaPct='+delta+'&month=2026-07');
+    const data = await res.json();
+    document.getElementById('narrative').textContent = data.narrative || '';
+    document.getElementById('rawBox').textContent = JSON.stringify({
+      monthBase: data.monthBase, monthSimulated: data.monthSimulated,
+      yearImpact: data.yearImpact, yearSimulatedEstimate: data.yearSimulatedEstimate
+    }, null, 2);
+    const series = data.series || [];
+    const ctx = document.getElementById('simChart');
+    if (chart) chart.destroy();
+    chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: series.map(s=>s.region),
+        datasets: [
+          { label: '基准', data: series.map(s=>Number(s.base)), backgroundColor: '#94a3b8' },
+          { label: '模拟', data: series.map(s=>Number(s.simulated)), backgroundColor: '#0f766e' }
+        ]
+      },
+      options: { responsive: true }
+    });
+  }
+  document.getElementById('pctRange').addEventListener('input', function(){
+    const v = this.value; document.getElementById('pctLabel').textContent = (v>=0?'+':'')+v+'%';
+  });
+  document.getElementById('runBtn').addEventListener('click', run);
+  document.getElementById('pctRange').addEventListener('change', run);
+  document.getElementById('regionSel').addEventListener('change', run);
+  run();
+})();
+</script>
+</body>
+</html>

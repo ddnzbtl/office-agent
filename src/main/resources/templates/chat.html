@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>对话 - 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell chat-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar">
+        <div>
+            <h1>智能对话</h1>
+            <p class="sub">多模态 · 历史会话可切换续聊 · 输入区固定底部</p>
+        </div>
+        <div class="page-actions chat-top-actions">
+            <div class="identity-chip" id="identityChip" title="登录身份绑定工号/角色">
+                <span class="id-name" id="identityName">加载中…</span>
+                <label class="sess-field">工号
+                    <input id="userEmpNoInput" type="text" value="" readonly title="由登录账号绑定，管理员可改">
+                </label>
+                <span class="id-role muted" id="identityRole"></span>
+            </div>
+            <label class="muted stream-toggle"><input id="useStreamInput" type="checkbox" checked> 流式</label>
+            <button class="btn btn-secondary btn-sm" id="newSessionBtn" type="button">新会话</button>
+            <span class="notif-chip top-notif">通知 <strong id="notifBadge">0</strong></span>
+        </div>
+    </header>
+
+    <main class="app-content chat-page">
+        <div class="chat-workspace">
+            <aside class="session-rail card" aria-label="历史会话">
+                <div class="session-rail-head">
+                    <strong>历史会话</strong>
+                    <button type="button" class="btn btn-secondary btn-sm" id="refreshSessionsBtn" title="刷新列表">刷新</button>
+                </div>
+                <p class="session-rail-hint muted">切换菜单回来可继续；点下方会话恢复上下文</p>
+                <div class="session-list" id="sessionList">
+                    <div class="empty-hint">加载中…</div>
+                </div>
+            </aside>
+
+            <section class="chat-main card">
+                <div class="chat-main-head">
+                    <div>
+                        <strong>对话</strong>
+                        <span class="muted" id="metaLine">就绪 · 拖入 Excel/截图，或点场景快速开始</span>
+                    </div>
+                    <input id="sessionIdInput" type="hidden" value="">
+                </div>
+
+                <div class="workspace-bar" id="workspaceBar">
+                    <div class="ws-label">会话工作区</div>
+                    <div class="ws-chips" id="workspaceChips">
+                        <span class="ws-empty muted">未固定主题 · 可说「固定本月销售」或下方快捷设置</span>
+                    </div>
+                    <div class="ws-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="wsBindSalesBtn">固定本月销售</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="wsClearBtn">清空</button>
+                    </div>
+                </div>
+
+                <div class="chat-scroll" id="chatScroll">
+                    <div class="plan-card" id="planCard" hidden>
+                        <div class="plan-card-head">
+                            <strong>执行计划</strong>
+                            <span class="plan-strategy muted" id="planStrategy"></span>
+                        </div>
+                        <ol class="plan-steps" id="planSteps"></ol>
+                    </div>
+                    <div class="thinking-rail" id="thinkingRail" hidden>
+                        <div class="thinking-title">Agent 思考</div>
+                        <div class="thinking-phases" id="thinkingPhases"></div>
+                    </div>
+
+                    <div id="chatBox" class="chat-box">
+                        <div class="chat-welcome" id="chatWelcome">
+                            <div class="welcome-icon">OA</div>
+                            <h2>你好，我是办公助手</h2>
+                            <p>支持看图追问、文生图、按描述做 PPT；也可拖入 Excel/截图、按住说话与一键汇报。点选下方场景快速开始。</p>
+                            <div class="welcome-chips">
+                                <button type="button" class="chip" data-question="画一张赛博朋克风格的未来办公大厅插图，霓虹灯与玻璃幕墙">文生图</button>
+                                <button type="button" class="chip" data-question="按描述做一个「新人入职第一周」培训 PPT，包含公司文化、制度要点、工具清单与常见问题">描述生成PPT</button>
+                                <button type="button" class="chip" data-question="扫描本月异常雷达并推送到我的通知">异常雷达</button>
+                                <button type="button" class="chip" data-question="华东再涨 10%，全年会怎样？做 What-if 模拟">What-if 模拟</button>
+                                <button type="button" class="chip" data-question="毛利率怎么算？先讲口径">指标释义</button>
+                                <button type="button" class="chip" data-question="查询 ERP 超期回款情况">跨系统 ERP</button>
+                                <button type="button" class="chip" data-question="一键生成本月全国销售汇报包，皮肤用 OCEAN，邮件草稿发给 dengpbs@163.com">一键汇报包</button>
+                                <button type="button" class="chip" data-question="生成本月 vs 上月对比销售 PPT，标红标绿，皮肤 SUNSET">对比版 PPT</button>
+                                <button type="button" class="chip" data-question="获取季度经营会准备剧本">经营会剧本</button>
+                                <button type="button" class="chip" data-question="查看数字员工名片">数字员工</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="composer" id="composerDropzone">
+                    <div class="upload-hint" id="uploadHint" hidden>松开以上传 Excel / 截图 / 录音</div>
+                    <div class="composer-row">
+                        <button type="button" class="btn btn-secondary btn-icon" id="attachBtn" title="上传文件">📎</button>
+                        <input type="file" id="fileInput" hidden accept=".xlsx,.xls,.png,.jpg,.jpeg,.gif,.webp,.mp3,.wav,.m4a,.txt,.md">
+                        <textarea id="messageInput" rows="1" placeholder="输入指令，或拖入文件 · Enter 发送 · Shift+Enter 换行" autofocus></textarea>
+                        <button type="button" class="btn btn-secondary btn-hold" id="voiceBtn" title="按住说话">按住说话</button>
+                        <button class="btn" id="sendBtn" type="button">发送</button>
+                    </div>
+                    <div class="composer-hint muted">示例：生成本月华东对比 PPT 并发邮件 · 支持拖入报销 Excel / 单据截图</div>
+                </div>
+            </section>
+
+            <aside class="chat-side">
+                <div class="side-tabs card">
+                    <div class="tab-bar" role="tablist">
+                        <button type="button" class="tab active" data-tab="steps">步骤</button>
+                        <button type="button" class="tab" data-tab="attach">附件</button>
+                        <button type="button" class="tab" data-tab="confirm">确认</button>
+                        <button type="button" class="tab" data-tab="cite">引用</button>
+                        <button type="button" class="tab" data-tab="notif">通知</button>
+                    </div>
+                    <div class="tab-panels">
+                        <div class="tab-panel active" id="panel-steps">
+                            <div id="stepsList" class="empty-hint">发送指令后，这里展示工具调用时间线</div>
+                        </div>
+                        <div class="tab-panel" id="panel-attach">
+                            <div id="attachmentPanel" class="empty-hint">生成的 PPT / 图片会出现在这里，可预览下载</div>
+                        </div>
+                        <div class="tab-panel" id="panel-confirm">
+                            <div id="confirmPanel" class="empty-hint">发邮件等写操作需确认时，在这里一键确认</div>
+                        </div>
+                        <div class="tab-panel" id="panel-cite">
+                            <div id="citationPanel" class="empty-hint">知识库问答会展示制度来源与摘要</div>
+                        </div>
+                        <div class="tab-panel" id="panel-notif">
+                            <div id="notifList" class="empty-hint">加载中…</div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/chat.js}"></script>
+</body>
+</html>

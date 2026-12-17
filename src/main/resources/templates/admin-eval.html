@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>评测集 - 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+      .eval-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+      .eval-kpi { background:#fff; border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+      .eval-kpi .n { font-size:28px; font-weight:700; color:#0f766e; }
+      .eval-kpi .l { color:var(--muted); font-size:13px; margin-top:4px; }
+      .eval-toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+      .eval-table { width:100%; border-collapse:collapse; font-size:13px; background:#fff; }
+      .eval-table th,.eval-table td { border-bottom:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+      .eval-table th { background:#f8fafc; position:sticky; top:0; }
+      .pass-yes { color:#15803d; font-weight:600; }
+      .pass-no { color:#b91c1c; font-weight:600; }
+      .eval-scroll { max-height:560px; overflow:auto; border:1px solid var(--border); border-radius:12px; }
+    </style>
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar">
+        <div>
+            <h1>办公指令评测集</h1>
+            <p class="sub">50 条固定指令 · 任务完成率（答辩硬指标）</p>
+        </div>
+        <div class="page-actions">
+            <button class="btn" id="runPlanBtn" type="button">跑 plan 评测（推荐）</button>
+            <button class="btn btn-secondary" id="runFullBtn" type="button">跑 full×5</button>
+        </div>
+    </header>
+    <main class="app-content">
+        <div class="eval-kpis">
+            <div class="eval-kpi"><div class="n" id="kRate">-</div><div class="l">任务完成率 %</div></div>
+            <div class="eval-kpi"><div class="n" id="kPass">-</div><div class="l">通过 / 总数</div></div>
+            <div class="eval-kpi"><div class="n" id="kMode">-</div><div class="l">模式</div></div>
+            <div class="eval-kpi"><div class="n" id="kMs">-</div><div class="l">耗时 ms</div></div>
+        </div>
+        <div class="eval-toolbar card" style="padding:12px 14px;">
+            <span class="muted">plan：启发式计划对齐期望工具（秒级）；full：真实调用 LLM+工具（建议 limit≤5）</span>
+            <span class="muted" id="catSummary"></span>
+        </div>
+        <div class="eval-scroll card">
+            <table class="eval-table">
+                <thead>
+                <tr><th>ID</th><th>分类</th><th>指令</th><th>期望工具</th><th>实际</th><th>结果</th></tr>
+                </thead>
+                <tbody id="evalBody">
+                <tr><td colspan="6" class="muted">点击上方按钮开始评测</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+<script>
+async function run(mode, limit) {
+  document.getElementById('evalBody').innerHTML = '<tr><td colspan="6">评测执行中…</td></tr>';
+  const q = new URLSearchParams({ mode, limit: String(limit || 0) });
+  const res = await fetch('/api/admin/eval/run?' + q.toString(), { method: 'POST' });
+  if (!res.ok) {
+    document.getElementById('evalBody').innerHTML = '<tr><td colspan="6">失败 HTTP ' + res.status + '</td></tr>';
+    return;
+  }
+  const data = await res.json();
+  const s = data.summary || {};
+  document.getElementById('kRate').textContent = s.completionRate != null ? s.completionRate : '-';
+  document.getElementById('kPass').textContent = (s.passed || 0) + ' / ' + (s.total || 0);
+  document.getElementById('kMode').textContent = s.mode || mode;
+  document.getElementById('kMs').textContent = s.elapsedMs != null ? s.elapsedMs : '-';
+  const by = s.byCategory || {};
+  document.getElementById('catSummary').textContent = Object.keys(by).map(k => k + ' ' + by[k].rate + '%').join(' · ');
+  const rows = data.cases || [];
+  document.getElementById('evalBody').innerHTML = rows.map(r => {
+    const pass = r.pass ? '<span class="pass-yes">PASS</span>' : '<span class="pass-no">FAIL</span>';
+    return '<tr><td>' + r.id + '</td><td>' + (r.category||'') + '</td><td>' + escapeHtml(r.instruction||'') +
+      '</td><td>' + escapeHtml((r.expectTools||[]).join(', ')) +
+      '</td><td>' + escapeHtml((r.actualTools||[]).join(', ')) +
+      '</td><td>' + pass + '</td></tr>';
+  }).join('');
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+document.getElementById('runPlanBtn').onclick = () => run('plan', 0);
+document.getElementById('runFullBtn').onclick = () => {
+  if (!confirm('full 模式将真实调用大模型（前 5 条），确认？')) return;
+  run('full', 5);
+};
+</script>
+</body>
+</html>

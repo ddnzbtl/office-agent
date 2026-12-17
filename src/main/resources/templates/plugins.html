@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>插件市场</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar"><div><h1>插件市场</h1><p class="sub">日历 / 邮件 / 知识库 / 生图 可开关</p></div></header>
+    <main class="app-content">
+        <div class="card" style="padding:16px">
+            <div id="pluginList" class="home-cap-grid"></div>
+        </div>
+    </main>
+</div>
+<script>
+(function(){
+  async function load(){
+    const list = await fetch('/api/experience/plugins').then(r=>r.json());
+    document.getElementById('pluginList').innerHTML = list.map(function(p){
+      return '<div class="card" style="padding:14px"><strong>'+p.name+'</strong>'
+        +'<div class="meta">'+p.key+'</div><p class="muted">'+p.desc+'</p>'
+        +'<label><input type="checkbox" data-key="'+p.key+'" '+(p.enabled?'checked':'')+'> 启用</label></div>';
+    }).join('');
+    document.querySelectorAll('#pluginList input[type=checkbox]').forEach(function(cb){
+      cb.addEventListener('change', async function(){
+        await fetch('/api/experience/plugins/'+cb.getAttribute('data-key')+'?enabled='+cb.checked, {method:'POST'});
+      });
+    });
+  }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>作战指挥舱 · Office Agent</title>
+    <link rel="stylesheet" th:href="@{/css/command-center.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+</head>
+<body class="cc-body">
+<div class="cc-bg" aria-hidden="true">
+    <div class="cc-grid-lines"></div>
+    <div class="cc-orb cc-orb-a"></div>
+    <div class="cc-orb cc-orb-b"></div>
+    <div class="cc-scan"></div>
+</div>
+
+<header class="cc-top">
+    <div class="cc-brand">
+        <div class="cc-brand-mark">OA</div>
+        <div>
+            <h1>作战指挥舱</h1>
+            <p class="cc-tagline">SALES · AGENT · OPS 实时态势</p>
+        </div>
+    </div>
+    <div class="cc-status-rail">
+        <div class="cc-pill live"><span class="cc-dot"></span> LIVE</div>
+        <div class="cc-pill" id="ccClock">--:--:--</div>
+        <div class="cc-pill" id="ccSub">同步中…</div>
+    </div>
+    <div class="cc-actions">
+        <a class="cc-link" href="/chat">智能对话</a>
+        <a class="cc-link" href="/whatif">What-if</a>
+        <a class="cc-link" href="/playbook">剧本</a>
+        <a class="cc-link" href="/">控制台</a>
+        <a class="cc-link" th:href="@{/logout}">退出登录</a>
+        <button type="button" class="cc-btn" id="ccRefresh">刷新</button>
+    </div>
+</header>
+
+<section class="cc-kpi-row" id="kpiRow">
+    <div class="cc-kpi"><span class="k-label">本月销售额</span><strong class="k-val" id="kpiSales">—</strong><em class="k-sub" id="kpiSalesSub">全国合计</em></div>
+    <div class="cc-kpi"><span class="k-label">订单量</span><strong class="k-val" id="kpiOrders">—</strong><em class="k-sub">有效订单</em></div>
+    <div class="cc-kpi"><span class="k-label">客单价</span><strong class="k-val" id="kpiAvg">—</strong><em class="k-sub">销售额 / 单量</em></div>
+    <div class="cc-kpi"><span class="k-label">覆盖区域</span><strong class="k-val" id="kpiRegions">—</strong><em class="k-sub">华东 · 华北 · 华南</em></div>
+    <div class="cc-kpi accent"><span class="k-label">Agent 活跃</span><strong class="k-val" id="kpiTools">—</strong><em class="k-sub">近次工具调用</em></div>
+</section>
+
+<main class="cc-main">
+    <section class="cc-panel cc-map">
+        <div class="cc-panel-head">
+            <h2>区域销售热力</h2>
+            <span class="cc-chip" id="periodChip">2026-07</span>
+        </div>
+        <div class="cc-map-body">
+            <div class="cc-chart-wrap"><canvas id="heatChart"></canvas></div>
+            <div class="cc-region-cards" id="regionCards"></div>
+        </div>
+    </section>
+
+    <aside class="cc-panel cc-agent">
+        <div class="cc-panel-head">
+            <h2>数字员工</h2>
+            <span class="cc-chip online">在岗</span>
+        </div>
+        <div id="ccEmployee" class="cc-employee"></div>
+        <div class="cc-agent-stats">
+            <div><span>思考链</span><b>规划→工具→校验</b></div>
+            <div><span>护栏</span><b>脱敏 · 双人确认</b></div>
+            <div><span>权限</span><b>角色沙箱</b></div>
+        </div>
+        <div class="cc-agent-actions">
+            <a href="/chat?q=%E6%89%AB%E6%8F%8F%E6%9C%AC%E6%9C%88%E5%BC%82%E5%B8%B8%E9%9B%B7%E8%BE%BE">启动异常雷达</a>
+            <a href="/chat?q=%E8%8E%B7%E5%8F%96%E5%AD%A3%E5%BA%A6%E7%BB%8F%E8%90%A5%E4%BC%9A%E5%87%86%E5%A4%87%E5%89%A7%E6%9C%AC">跑经营会剧本</a>
+        </div>
+    </aside>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>近 6 月趋势</h2></div>
+        <div class="cc-chart-wrap short"><canvas id="trendChart"></canvas></div>
+    </section>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>异常雷达</h2><span class="cc-chip warn" id="alertCount">0</span></div>
+        <ul class="cc-alerts" id="alertList"></ul>
+    </section>
+
+    <section class="cc-panel cc-wide">
+        <div class="cc-panel-head">
+            <h2>实时工具调用瀑布流</h2>
+            <span class="cc-chip" id="wfCount">0 条</span>
+        </div>
+        <div class="cc-waterfall" id="waterfall"></div>
+    </section>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>ERP · 应收账龄</h2><span class="cc-chip">Mock</span></div>
+        <div class="cc-chart-wrap short"><canvas id="agingChart"></canvas></div>
+        <div class="cc-metric-line" id="erpMetrics"></div>
+    </section>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>CRM · 商机管道</h2><span class="cc-chip">Mock</span></div>
+        <div id="crmCards" class="cc-crm"></div>
+        <div class="cc-chart-wrap tiny"><canvas id="crmGauge"></canvas></div>
+    </section>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>TOP 客户</h2></div>
+        <div id="topCustomers" class="cc-rank"></div>
+    </section>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>TOP 产品</h2></div>
+        <div id="topProducts" class="cc-rank"></div>
+    </section>
+
+    <section class="cc-panel">
+        <div class="cc-panel-head"><h2>考勤快照</h2><span class="cc-chip">HR</span></div>
+        <div id="attCards" class="cc-att"></div>
+    </section>
+</main>
+
+<footer class="cc-foot">
+    <span>Office Agent Command Deck</span>
+    <span id="ccFootHint">数据每 12 秒自动刷新 · 演示环境</span>
+</footer>
+
+<script th:src="@{/js/command-center.js}"></script>
+</body>
+</html>

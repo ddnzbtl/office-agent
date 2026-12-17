@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside class="sidebar" th:fragment="sidebar(active)">
+    <div class="sidebar-brand">
+        <div class="brand-mark">OA</div>
+        <div>
+            <div class="brand-title">Office Agent</div>
+            <div class="brand-sub">智能办公</div>
+        </div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-label">工作台</div>
+        <a th:href="@{/}" th:classappend="${active == 'home'} ? ' active'">控制台</a>
+        <a th:href="@{/chat}" th:classappend="${active == 'chat'} ? ' active'">智能对话</a>
+        <a th:href="@{/m}" th:classappend="${active == 'mobile'} ? ' active'">移动简版</a>
+
+        <div class="nav-label">数据智能</div>
+        <a th:href="@{/whatif}" th:classappend="${active == 'whatif'} ? ' active'">What-if 模拟</a>
+        <a th:href="@{/command-center}" th:classappend="${active == 'command'} ? ' active'">大屏指挥舱</a>
+
+        <div class="nav-label">流程治理</div>
+        <a th:href="@{/flow-editor}" th:classappend="${active == 'flow'} ? ' active'">审批流编辑</a>
+        <a th:href="@{/audit-replay}" th:classappend="${active == 'audit-replay'} ? ' active'">审计回放</a>
+
+        <div class="nav-label">产品演示</div>
+        <a th:href="@{/playbook}" th:classappend="${active == 'playbook'} ? ' active'">场景剧本</a>
+        <a th:href="@{/plugins}" th:classappend="${active == 'plugins'} ? ' active'">插件市场</a>
+        <a th:href="@{/learn/sse}" th:classappend="${active == 'learn-sse'} ? ' active'">SSE 课堂实验</a>
+
+        <div class="nav-label">组织主数据</div>
+        <a th:href="@{/admin/org}" th:classappend="${active == 'org'} ? ' active'">人员管理</a>
+        <a th:href="@{/admin/depts}" th:classappend="${active == 'depts'} ? ' active'">部门管理</a>
+
+        <div class="nav-label">运营管理</div>
+        <a th:href="@{/admin}" th:classappend="${active == 'admin'} ? ' active'">运营概览</a>
+        <a th:href="@{/admin/eval}" th:classappend="${active == 'eval'} ? ' active'">评测集 50</a>
+        <a th:href="@{/admin#knowledge}">知识库</a>
+        <a th:href="@{/admin#artifacts}">产物与汇报</a>
+        <a th:href="@{/admin#audit}">审计触达</a>
+    </nav>
+    <div class="sidebar-foot">
+        <div class="sidebar-user" th:if="${currentUser != null}">
+            <div class="sidebar-user-name" th:text="${currentUser.displayName}">用户</div>
+            <div class="sidebar-user-meta muted">
+                <span th:text="${currentUser.username}">demo</span>
+                ·
+                <span th:text="${currentUser.empNo}">E0001</span>
+            </div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="logout-form">
+            <button type="submit" class="btn-logout">退出登录</button>
+        </form>
+        <a class="logout-link-fallback" th:href="@{/logout}">安全退出</a>
+    </div>
+</aside>
+</body>
+</html>

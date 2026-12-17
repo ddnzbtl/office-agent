@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审批流编辑器</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar"><div><h1>审批流编辑器</h1><p class="sub">拖拽节点排序 · Agent 按流程推进</p></div>
+        <div class="page-actions"><button class="btn" id="saveBtn" type="button">保存流程</button></div>
+    </header>
+    <main class="app-content">
+        <div class="card" style="padding:16px">
+            <div class="toolbar">
+                <label>流程 <select id="flowSel"></select></label>
+                <input id="flowName" placeholder="流程名称" style="min-width:180px">
+                <button class="btn btn-secondary" id="addNodeBtn" type="button">+ 节点</button>
+            </div>
+            <div id="nodeList" class="flow-nodes" style="margin-top:14px;display:flex;flex-direction:column;gap:8px"></div>
+            <p class="muted" style="margin-top:12px">提示：上下拖动调整顺序；保存后对话中可说「按报销标准流推进审批」。</p>
+        </div>
+    </main>
+</div>
+<script>
+(function(){
+  let flows = [];
+  let current = null;
+  let dragIdx = null;
+  async function load(){
+    const res = await fetch('/api/experience/flows');
+    flows = await res.json();
+    const sel = document.getElementById('flowSel');
+    sel.innerHTML = flows.map(f=>'<option value="'+f.id+'">'+f.id+' · '+f.name+'</option>').join('');
+    pick(flows[0] && flows[0].id);
+  }
+  function pick(id){
+    current = flows.find(f=>f.id===id) || {id:id,name:id,nodes:[]};
+    document.getElementById('flowName').value = current.name || '';
+    render();
+  }
+  function render(){
+    const list = document.getElementById('nodeList');
+    const nodes = current.nodes || [];
+    list.innerHTML = nodes.map((n,i)=>'<div class="flow-node card" draggable="true" data-idx="'+i+'" style="padding:10px;cursor:grab;display:flex;gap:8px;align-items:center">'
+      +'<span class="muted">'+(i+1)+'</span>'
+      +'<input data-f="name" value="'+(n.name||'')+'" style="flex:1">'
+      +'<select data-f="type"><option>START</option><option>APPROVE</option><option>END</option></select>'
+      +'<input data-f="role" value="'+(n.role||'')+'" style="width:110px" placeholder="角色">'
+      +'<button type="button" class="btn btn-secondary btn-sm" data-del="'+i+'">删</button></div>').join('');
+    list.querySelectorAll('.flow-node').forEach(function(el){
+      const i = Number(el.getAttribute('data-idx'));
+      const typeSel = el.querySelector('select[data-f="type"]');
+      typeSel.value = (current.nodes[i].type)||'APPROVE';
+      el.addEventListener('dragstart', function(){ dragIdx = i; });
+      el.addEventListener('dragover', function(e){ e.preventDefault(); });
+      el.addEventListener('drop', function(){
+        if (dragIdx==null || dragIdx===i) return;
+        const arr = current.nodes; const m = arr.splice(dragIdx,1)[0]; arr.splice(i,0,m); dragIdx=null; render();
+      });
+      el.querySelector('[data-del]').addEventListener('click', function(){ current.nodes.splice(i,1); render(); });
+    });
+  }
+  function collect(){
+    const nodes = [];
+    document.querySelectorAll('#nodeList .flow-node').forEach(function(el, idx){
+      nodes.push({
+        id: (current.nodes[idx] && current.nodes[idx].id) || ('n'+(idx+1)),
+        name: el.querySelector('[data-f="name"]').value,
+        type: el.querySelector('[data-f="type"]').value,
+        role: el.querySelector('[data-f="role"]').value
+      });
+    });
+    current.nodes = nodes;
+    current.name = document.getElementById('flowName').value || current.id;
+  }
+  document.getElementById('flowSel').addEventListener('change', function(){ pick(this.value); });
+  document.getElementById('addNodeBtn').addEventListener('click', function(){
+    collect();
+    current.nodes.push({id:'n'+Date.now(), name:'新节点', type:'APPROVE', role:'MANAGER'});
+    render();
+  });
+  document.getElementById('saveBtn').addEventListener('click', async function(){
+    collect();
+    await fetch('/api/experience/flows/'+encodeURIComponent(current.id), {
+      method:'PUT', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name: current.name, nodes: current.nodes})
+    });
+    alert('已保存');
+    load();
+  });
+  load();
+})();
+</script>
+</body>
+</html>

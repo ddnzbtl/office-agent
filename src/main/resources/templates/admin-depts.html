@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>部门管理 - 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar">
+        <div>
+            <h1>部门管理</h1>
+            <p class="sub">维护组织架构；人员管理中的部门下拉来自此处</p>
+        </div>
+        <div class="page-actions">
+            <button class="btn" type="button" id="btnCreate">新建部门</button>
+        </div>
+    </header>
+    <main class="app-content">
+        <div id="flash" class="flash" style="display:none"></div>
+        <div class="card">
+            <div class="table-wrap">
+                <table id="deptTable">
+                    <thead>
+                    <tr><th>ID</th><th>编码</th><th>名称</th><th>上级ID</th><th>区域</th><th>操作</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="d : ${depts}">
+                        <td th:text="${d.id()}">0</td>
+                        <td th:text="${d.code()}">-</td>
+                        <td th:text="${d.name()}">-</td>
+                        <td th:text="${d.parentId()}">-</td>
+                        <td th:text="${d.region()}">-</td>
+                        <td>
+                            <button class="btn btn-sm btn-ghost btn-edit" type="button" th:attr="data-id=${d.id()}">编辑</button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="modal-mask" id="deptModal">
+    <div class="modal">
+        <h3 id="modalTitle">编辑部门</h3>
+        <form id="deptForm">
+            <input type="hidden" id="deptId">
+            <div class="form-grid">
+                <div class="form-field">
+                    <label>编码 *</label>
+                    <input id="code" required>
+                </div>
+                <div class="form-field">
+                    <label>名称 *</label>
+                    <input id="name" required>
+                </div>
+                <div class="form-field">
+                    <label>上级部门</label>
+                    <select id="parentId">
+                        <option value="">（无）</option>
+                        <option th:each="d : ${depts}" th:value="${d.id()}" th:text="${d.name() + ' (' + d.code() + ')'}">-</option>
+                    </select>
+                </div>
+                <div class="form-field">
+                    <label>区域</label>
+                    <input id="region" placeholder="华东 / 华北 / 华南">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" type="button" id="btnCancel">取消</button>
+                <button class="btn" type="submit">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script th:src="@{/js/dept-admin.js}"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审计回放</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar"><div><h1>审计黑匣子回放</h1><p class="sub">按 requestId 回放工具调用与产物</p></div></header>
+    <main class="app-content">
+        <div class="card" style="padding:16px">
+            <div class="toolbar">
+                <input id="ridInput" placeholder="粘贴 req-xxxx" style="min-width:280px">
+                <button class="btn" id="replayBtn" type="button">回放</button>
+            </div>
+            <p id="summary" class="muted" style="margin:12px 0"></p>
+            <div id="events"></div>
+        </div>
+    </main>
+</div>
+<script>
+(function(){
+  async function run(){
+    const rid = document.getElementById('ridInput').value.trim();
+    if (!rid) return;
+    const res = await fetch('/api/experience/audit/'+encodeURIComponent(rid));
+    const data = await res.json();
+    document.getElementById('summary').textContent = data.summary || data.error || '';
+    const ev = data.events || [];
+    document.getElementById('events').innerHTML = ev.map(function(e,i){
+      return '<div class="step" style="margin-bottom:8px"><div class="name">'+(i+1)+'. ['+e.kind+'] '+ (e.name||'') +'</div>'
+        +'<div class="meta">'+ (e.detail||'') +'</div>'
+        +'<div class="meta">'+ (e.created_at||'') +'</div></div>';
+    }).join('') || '<div class="empty-hint">无事件</div>';
+  }
+  document.getElementById('replayBtn').addEventListener('click', run);
+  document.getElementById('ridInput').addEventListener('keydown', function(e){ if(e.key==='Enter') run(); });
+})();
+</script>
+</body>
+</html>

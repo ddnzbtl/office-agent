@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>场景剧本</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar"><div><h1>场景剧本模式</h1><p class="sub">一键跑通「季度经营会准备」5 步</p></div>
+        <div class="page-actions"><button class="btn" id="runAllBtn" type="button">逐步执行到对话</button></div>
+    </header>
+    <main class="app-content">
+        <div class="card" style="padding:16px">
+            <h2 id="pbTitle" style="margin-top:0"></h2>
+            <p id="pbDesc" class="muted"></p>
+            <div id="steps"></div>
+            <div id="employeeCard" class="card" style="margin-top:16px;padding:12px;background:#f8fafc"></div>
+        </div>
+    </main>
+</div>
+<script>
+(function(){
+  let steps = [];
+  async function load(){
+    const [pb, emp] = await Promise.all([
+      fetch('/api/experience/playbook/quarterly').then(r=>r.json()),
+      fetch('/api/experience/digital-employee').then(r=>r.json())
+    ]);
+    document.getElementById('pbTitle').textContent = pb.title || '';
+    document.getElementById('pbDesc').textContent = pb.description || '';
+    steps = pb.steps || [];
+    document.getElementById('steps').innerHTML = steps.map(function(s){
+      return '<div class="confirm-card" style="margin-bottom:8px"><strong>'+s.index+'. '+s.name+'</strong>'
+        +'<div class="meta">'+s.goal+'</div>'
+        +'<div class="excerpt">'+s.prompt+'</div>'
+        +'<button type="button" class="btn btn-secondary btn-sm step-run" data-p="'+encodeURIComponent(s.prompt)+'">在对话执行</button></div>';
+    }).join('');
+    document.querySelectorAll('.step-run').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        location.href = '/chat?q='+btn.getAttribute('data-p');
+      });
+    });
+    document.getElementById('employeeCard').innerHTML = '<strong>数字员工 · '+emp.name+'</strong><div class="meta">'
+      +emp.title+' · '+emp.motto+'</div><div>'+emp.scope+'</div>';
+  }
+  document.getElementById('runAllBtn').addEventListener('click', function(){
+    if (!steps.length) return;
+    location.href = '/chat?q='+encodeURIComponent(steps[0].prompt);
+  });
+  load();
+})();
+</script>
+</body>
+</html>

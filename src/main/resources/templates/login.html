@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 · 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/css/login.css}">
+</head>
+<body class="login-page">
+<div class="login-shell">
+    <aside class="login-brand">
+        <div class="brand-badge">Office Agent</div>
+        <h1>智能办公 AI Agent</h1>
+        <p>企业知识库 · 销售取数 · 日程协同 · 消息触达</p>
+        <ul class="brand-points">
+            <li>多工具编排，步骤可追溯</li>
+            <li>通讯录解析，「部门总监」精准送达</li>
+            <li>审计落库，管理后台可复盘</li>
+        </ul>
+    </aside>
+
+    <main class="login-panel">
+        <div class="login-card">
+            <h2>欢迎登录</h2>
+            <p class="login-sub">课堂演示账号如下，登录后进入控制台</p>
+
+            <div th:if="${param.error}" class="login-alert error">用户名或密码错误，请重试</div>
+            <div th:if="${param.logout}" class="login-alert ok">已安全退出</div>
+
+            <form th:action="@{/login}" method="post" class="login-form">
+                <label>
+                    <span>用户名</span>
+                    <input type="text" name="username" placeholder="admin 或 demo" autocomplete="username" required autofocus>
+                </label>
+                <label>
+                    <span>密码</span>
+                    <input type="password" name="password" placeholder="请输入密码" autocomplete="current-password" required>
+                </label>
+                <button type="submit" class="btn login-btn">进入系统</button>
+            </form>
+
+            <div class="cred-box">
+                <div class="cred-title">登录说明</div>
+                <div class="cred-row">
+                    <span class="cred-note">请使用管理员分配的账号登录。本地部署请在环境变量或 <code>application-local.properties</code> 中配置账号密码。</span>
+                </div>
+            </div>
+        </div>
+        <p class="login-foot">Office Agent · 智能办公 AI 助手</p>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>运营概览 - 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar">
+        <div>
+            <h1>运营概览</h1>
+            <p class="sub">销售与 Agent 运行态势一览 · 人员主数据请到「人员管理」维护</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-secondary" th:href="@{/admin/org}">人员管理</a>
+            <a class="btn btn-secondary" th:href="@{/api/admin/audit/export}">导出审计 CSV</a>
+        </div>
+    </header>
+    <main class="app-content dash-page" th:if="${stats != null}">
+        <section class="dash-kpi-row">
+            <article class="dash-kpi accent-teal">
+                <div class="dash-kpi-icon">¥</div>
+                <div>
+                    <div class="kpi-label">YTD 销售额</div>
+                    <div class="kpi-value" id="kpiYtd"
+                         th:attr="data-raw=${stats.salesAmountYtd()}"
+                         th:text="${#numbers.formatDecimal(stats.salesAmountYtd(), 1, 'COMMA', 2, 'POINT')}">0</div>
+                    <div class="kpi-foot">全年累计成交金额</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-blue">
+                <div class="dash-kpi-icon">单</div>
+                <div>
+                    <div class="kpi-label">销售订单</div>
+                    <div class="kpi-value" th:text="${stats.salesOrderCount()}">0</div>
+                    <div class="kpi-foot">订单总量</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-amber">
+                <div class="dash-kpi-icon">工</div>
+                <div>
+                    <div class="kpi-label">工具调用</div>
+                    <div class="kpi-value" th:text="${stats.toolStepCount()}">0</div>
+                    <div class="kpi-foot">Agent 工具执行次数</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-violet">
+                <div class="dash-kpi-icon">达</div>
+                <div>
+                    <div class="kpi-label">触达记录</div>
+                    <div class="kpi-value" th:text="${stats.outboundMessageCount()}">0</div>
+                    <div class="kpi-foot">飞书 / 邮件出站</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-rose">
+                <div class="dash-kpi-icon">办</div>
+                <div>
+                    <div class="kpi-label">开放待办</div>
+                    <div class="kpi-value" th:text="${stats.openTaskCount()}">0</div>
+                    <div class="kpi-foot">待完成任务</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-slate">
+                <div class="dash-kpi-icon">审</div>
+                <div>
+                    <div class="kpi-label">待审单据</div>
+                    <div class="kpi-value" th:text="${stats.pendingApprovalCount()}">0</div>
+                    <div class="kpi-foot">PENDING 审批</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-emerald">
+                <div class="dash-kpi-icon">报</div>
+                <div>
+                    <div class="kpi-label">汇报文档</div>
+                    <div class="kpi-value" th:text="${stats.reportCount()}">0</div>
+                    <div class="kpi-foot">已落库材料</div>
+                </div>
+            </article>
+        </section>
+
+        <section class="dash-chart-grid">
+            <div class="card chart-card">
+                <div class="chart-card-head">
+                    <div>
+                        <h2>区域销售对比</h2>
+                        <p class="muted">2026-07 各区域成交金额（柱状图）</p>
+                    </div>
+                    <span class="chart-badge">柱状图</span>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="regionBarChart"></canvas>
+                </div>
+                <div class="table-wrap compact-table">
+                    <table>
+                        <thead><tr><th>区域</th><th>金额</th><th>订单</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${stats.regionRanking()}">
+                            <td><span class="region-dot"></span><span th:text="${r.region()}">华东</span></td>
+                            <td th:text="${#numbers.formatDecimal(r.totalAmount(), 1, 'COMMA', 2, 'POINT')}">0</td>
+                            <td th:text="${r.orderCount()}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card chart-card">
+                <div class="chart-card-head">
+                    <div>
+                        <h2>工具使用分布</h2>
+                        <p class="muted">Agent 工具调用占比（环形图）</p>
+                    </div>
+                    <span class="chart-badge soft">饼图</span>
+                </div>
+                <div class="chart-wrap chart-wrap-sm">
+                    <canvas id="toolPieChart"></canvas>
+                </div>
+                <ul class="tool-legend" id="toolLegend"></ul>
+            </div>
+
+            <div class="card chart-card chart-span-2">
+                <div class="chart-card-head">
+                    <div>
+                        <h2>近 6 个月销售趋势</h2>
+                        <p class="muted">成交金额走势（折线 + 面积）</p>
+                    </div>
+                    <span class="chart-badge">趋势</span>
+                </div>
+                <div class="chart-wrap chart-wrap-wide">
+                    <canvas id="trendLineChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="dash-ops-grid">
+            <div class="card">
+                <div class="chart-card-head">
+                    <h2>办公待办</h2>
+                    <span class="pill warn" th:text="${stats.openTaskCount()} + ' 开放'">0 开放</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>标题</th><th>执行人</th><th>优先级</th><th>状态</th><th>截止</th></tr></thead>
+                        <tbody>
+                        <tr th:each="t : ${tasks}">
+                            <td th:text="${t.title()}">-</td>
+                            <td th:text="${t.assigneeName() ?: t.assigneeEmpNo()}">-</td>
+                            <td><span class="prio" th:text="${t.priority()}">-</span></td>
+                            <td><span class="badge" th:classappend="${t.status() == 'OPEN'} ? ' inactive' : ' active'" th:text="${t.status()}">-</span></td>
+                            <td th:text="${t.dueDate()}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="chart-card-head">
+                    <h2>审批草稿</h2>
+                    <span class="pill info" th:text="${stats.pendingApprovalCount()} + ' 待审'">0 待审</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>类型</th><th>标题</th><th>金额</th><th>审批人</th><th>状态</th></tr></thead>
+                        <tbody>
+                        <tr th:each="a : ${approvals}">
+                            <td th:text="${a.bizType()}">-</td>
+                            <td th:text="${a.title()}">-</td>
+                            <td th:text="${a.amount()}">-</td>
+                            <td th:text="${a.approverName() ?: a.approverEmpNo()}">-</td>
+                            <td th:text="${a.status()}">-</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <div class="card" id="knowledge">
+            <h2>知识库治理</h2>
+            <p class="muted">上传 Markdown 制度文档，自动入库并热重载 memory 检索。</p>
+            <form id="knowledgeUploadForm" enctype="multipart/form-data" class="toolbar">
+                <input type="file" name="file" accept=".md" required>
+                <button class="btn" type="submit">上传</button>
+            </form>
+            <p class="muted" id="uploadResult"></p>
+            <table>
+                <thead><tr><th>Key</th><th>标题</th><th>类型</th><th>上传人</th><th>更新时间</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${knowledgeDocs}">
+                    <td th:text="${d.docKey()}">-</td>
+                    <td th:text="${d.title()}">-</td>
+                    <td th:text="${d.sourceType()}">-</td>
+                    <td th:text="${d.uploadedBy()}">-</td>
+                    <td th:text="${d.updatedAt()}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="dash-ops-grid" id="artifacts">
+            <div class="card">
+                <h2>生成的汇报文档</h2>
+                <table>
+                    <thead><tr><th>编号</th><th>标题</th><th>月份</th><th>区域</th><th>时间</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${reports}">
+                        <td th:text="${r.reportNo()}">-</td>
+                        <td th:text="${r.title()}">-</td>
+                        <td th:text="${r.periodMonth()}">-</td>
+                        <td th:text="${r.region()}">-</td>
+                        <td th:text="${r.createdAt()}">-</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card">
+                <h2>生成的 PPT / 图片</h2>
+                <table>
+                    <thead><tr><th>编号</th><th>类型</th><th>标题</th><th>下载</th></tr></thead>
+                    <tbody>
+                    <tr th:each="a : ${artifacts}">
+                        <td th:text="${a.artifactNo()}">-</td>
+                        <td th:text="${a.kind()}">-</td>
+                        <td th:text="${a.title()}">-</td>
+                        <td><a th:href="@{|/api/artifacts/${a.artifactNo()}/download|}">下载</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>最近会话</h2>
+            <table>
+                <thead><tr><th>Session</th><th>工号</th><th>标题</th><th>轮次</th><th>工具</th><th>更新时间</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${sessions}">
+                    <td th:text="${s.sessionId()}">-</td>
+                    <td th:text="${s.userEmpNo()}">-</td>
+                    <td th:text="${s.title()}">-</td>
+                    <td th:text="${s.messageCount()}">0</td>
+                    <td th:text="${s.lastTools()}">-</td>
+                    <td th:text="${s.updatedAt()}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card" id="audit">
+            <h2>最近工具审计</h2>
+            <table>
+                <thead><tr><th>时间</th><th>Session</th><th>工具</th><th>参数</th><th>耗时</th><th>成功</th></tr></thead>
+                <tbody>
+                <tr th:each="st : ${steps}">
+                    <td th:text="${st['CREATED_AT'] ?: st['created_at']}">-</td>
+                    <td th:text="${st['SESSION_ID'] ?: st['session_id']}">-</td>
+                    <td th:text="${st['TOOL_NAME'] ?: st['tool_name']}">-</td>
+                    <td class="clip" th:text="${st['PARAMS_SUMMARY'] ?: st['params_summary']}">-</td>
+                    <td th:text="${st['DURATION_MS'] ?: st['duration_ms']}">0</td>
+                    <td th:text="${st['SUCCESS'] ?: st['success']}">true</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>飞书 / 邮件触达记录</h2>
+            <table>
+                <thead><tr><th>时间</th><th>渠道</th><th>原始收件人</th><th>解析结果</th><th>状态</th><th>Mock</th><th>摘要</th></tr></thead>
+                <tbody>
+                <tr th:each="m : ${messages}">
+                    <td th:text="${m.createdAt()}">-</td>
+                    <td th:text="${m.channel()}">-</td>
+                    <td th:text="${m.receiverRaw()}">-</td>
+                    <td th:text="${m.receiverResolved()}">-</td>
+                    <td th:text="${m.status()}">-</td>
+                    <td th:text="${m.mockFlag()}">true</td>
+                    <td class="clip" th:text="${m.content()}">-</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script th:inline="javascript">
+  window.DASHBOARD_DATA = {
+    regions: /*[[${stats.regionRanking()}]]*/ [],
+    trend: /*[[${stats.recentTrend()}]]*/ [],
+    tools: /*[[${stats.toolUsage()}]]*/ {}
+  };
+</script>
+<script th:src="@{/js/admin-dashboard.js}"></script>
+<script>
+(function () {
+  const form = document.getElementById('knowledgeUploadForm');
+  if (!form) return;
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const res = await fetch('/api/admin/knowledge/upload', { method: 'POST', body: fd });
+    const box = document.getElementById('uploadResult');
+    if (!res.ok) {
+      box.textContent = '上传失败 HTTP ' + res.status;
+      return;
+    }
+    const data = await res.json();
+    box.textContent = '已上传 ' + data.docKey + '（' + data.chars + ' 字），刷新页面可在列表看到。';
+    setTimeout(function () { location.reload(); }, 800);
+  });
+})();
+</script>
+</body>
+</html>

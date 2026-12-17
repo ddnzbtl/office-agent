@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>控制台 - 智能办公 AI Agent</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+</head>
+<body class="app-shell">
+<div th:replace="~{fragments/sidebar :: sidebar(${navActive})}"></div>
+<div class="app-main">
+    <header class="topbar">
+        <div>
+            <h1>控制台</h1>
+            <p class="sub">企业主数据 · Agent 能力 · 一站式办公演示入口</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn" th:href="@{/chat}">开始对话</a>
+            <a class="btn btn-secondary" th:href="@{/admin}">运营概览</a>
+        </div>
+    </header>
+    <main class="app-content home-page" th:if="${stats != null}">
+        <section class="home-hero">
+            <div class="home-hero-copy">
+                <p class="hero-eyebrow">Office Agent</p>
+                <h2>智能办公，从对话开始</h2>
+                <p>查销售、生成 PPT/汇报、邮件带附件、待办审批、知识问答 —— 一套可演示的企业 Agent 闭环。</p>
+                <div class="home-hero-actions">
+                    <a class="btn" th:href="@{/chat}">进入智能对话</a>
+                    <a class="btn btn-ghost" th:href="@{/admin/org}">维护人员邮箱</a>
+                </div>
+            </div>
+            <div class="home-hero-stats">
+                <div class="hero-stat">
+                    <div class="hero-stat-val" th:text="${#numbers.formatDecimal(stats.salesAmountYtd(), 1, 'COMMA', 0, 'POINT')}">0</div>
+                    <div class="hero-stat-label">YTD 销售额（元）</div>
+                </div>
+                <div class="hero-stat-row">
+                    <div>
+                        <strong th:text="${stats.salesOrderCount()}">0</strong>
+                        <span>订单</span>
+                    </div>
+                    <div>
+                        <strong th:text="${stats.sessionCount()}">0</strong>
+                        <span>会话</span>
+                    </div>
+                    <div>
+                        <strong th:text="${stats.toolStepCount()}">0</strong>
+                        <span>工具调用</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="dash-kpi-row">
+            <article class="dash-kpi accent-teal">
+                <div class="dash-kpi-icon">人</div>
+                <div>
+                    <div class="kpi-label">员工</div>
+                    <div class="kpi-value" th:text="${stats.employeeCount()}">0</div>
+                    <div class="kpi-foot">组织人员主数据</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-blue">
+                <div class="dash-kpi-icon">部</div>
+                <div>
+                    <div class="kpi-label">部门</div>
+                    <div class="kpi-value" th:text="${stats.deptCount()}">0</div>
+                    <div class="kpi-foot">组织架构节点</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-amber">
+                <div class="dash-kpi-icon">品</div>
+                <div>
+                    <div class="kpi-label">产品 SKU</div>
+                    <div class="kpi-value" th:text="${stats.productCount()}">0</div>
+                    <div class="kpi-foot">可售产品目录</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-emerald">
+                <div class="dash-kpi-icon">知</div>
+                <div>
+                    <div class="kpi-label">制度文档</div>
+                    <div class="kpi-value" th:text="${stats.knowledgeDocCount()}">0</div>
+                    <div class="kpi-foot">知识库材料</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-rose">
+                <div class="dash-kpi-icon">办</div>
+                <div>
+                    <div class="kpi-label">开放待办</div>
+                    <div class="kpi-value" th:text="${stats.openTaskCount()}">0</div>
+                    <div class="kpi-foot">待跟进任务</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-violet">
+                <div class="dash-kpi-icon">达</div>
+                <div>
+                    <div class="kpi-label">触达记录</div>
+                    <div class="kpi-value" th:text="${stats.outboundMessageCount()}">0</div>
+                    <div class="kpi-foot">邮件 / 飞书</div>
+                </div>
+            </article>
+            <article class="dash-kpi accent-slate">
+                <div class="dash-kpi-icon">报</div>
+                <div>
+                    <div class="kpi-label">汇报文档</div>
+                    <div class="kpi-value" th:text="${stats.reportCount()}">0</div>
+                    <div class="kpi-foot">已生成材料</div>
+                </div>
+            </article>
+        </section>
+
+        <section class="dash-chart-grid">
+            <div class="card chart-card">
+                <div class="chart-card-head">
+                    <div>
+                        <h2>本月区域销售</h2>
+                        <p class="muted">2026-07 区域成交对比</p>
+                    </div>
+                    <span class="chart-badge">柱状图</span>
+                </div>
+                <div class="chart-wrap">
+                    <canvas id="regionBarChart"></canvas>
+                </div>
+            </div>
+            <div class="card chart-card">
+                <div class="chart-card-head">
+                    <div>
+                        <h2>工具调用热度</h2>
+                        <p class="muted">Agent 能力使用分布</p>
+                    </div>
+                    <span class="chart-badge soft">饼图</span>
+                </div>
+                <div class="chart-wrap chart-wrap-sm">
+                    <canvas id="toolPieChart"></canvas>
+                </div>
+                <ul class="tool-legend" id="toolLegend"></ul>
+            </div>
+            <div class="card chart-card chart-span-2">
+                <div class="chart-card-head">
+                    <div>
+                        <h2>近 6 个月销售趋势</h2>
+                        <p class="muted">成交金额走势</p>
+                    </div>
+                    <a class="chart-link" th:href="@{/admin}">查看运营详情 →</a>
+                </div>
+                <div class="chart-wrap chart-wrap-wide">
+                    <canvas id="trendLineChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section class="home-cap-grid">
+            <a class="cap-card" th:href="@{/learn/sse}">
+                <div class="cap-icon teal">流</div>
+                <h3>SSE 课堂实验</h3>
+                <p>不掺大模型 · 先搞懂 SseEmitter 再看对话流</p>
+            </a>
+            <a class="cap-card" th:href="@{/chat}">
+                <div class="cap-icon teal">聊</div>
+                <h3>智能对话</h3>
+                <p>自然语言驱动取数、写材料、发邮件与待办</p>
+            </a>
+            <a class="cap-card" th:href="@{/admin/org}">
+                <div class="cap-icon blue">人</div>
+                <h3>人员管理</h3>
+                <p>维护邮箱、部门、角色，邮件收件人即时生效</p>
+            </a>
+            <a class="cap-card" th:href="@{/admin/depts}">
+                <div class="cap-icon amber">组</div>
+                <h3>部门管理</h3>
+                <p>维护组织架构与区域，支撑通讯录解析</p>
+            </a>
+            <a class="cap-card" th:href="@{/admin}">
+                <div class="cap-icon rose">运</div>
+                <h3>运营概览</h3>
+                <p>图表、待办、审批、审计与产物一站查看</p>
+            </a>
+        </section>
+
+        <section class="home-bottom-grid">
+            <div class="card home-demo-card">
+                <h2>推荐演示路径</h2>
+                <ol class="demo-steps">
+                    <li>
+                        <span class="step-no">1</span>
+                        <div>
+                            <strong>改邮箱</strong>
+                            <p>人员管理里把总监邮箱改成真实 QQ / 163</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-no">2</span>
+                        <div>
+                            <strong>王牌链路</strong>
+                            <p>查本月销售 → 生成 PPT → 邮件带附件发给总监</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-no">3</span>
+                        <div>
+                            <strong>审批待办</strong>
+                            <p>起草报销草稿，在运营概览核对 PENDING</p>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="step-no">4</span>
+                        <div>
+                            <strong>复盘</strong>
+                            <p>查看工具审计、触达记录与生成产物</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+            <div class="card home-account-card">
+                <h2>安全与账号配置</h2>
+                <div class="account-list">
+                    <div class="account-item">
+                        <div class="account-role">管理员（ADMIN）</div>
+                        <div class="account-cred"><code>OFFICE_ADMIN_PASSWORD</code></div>
+                        <p class="muted">人员管理、运营后台、知识库管理</p>
+                    </div>
+                    <div class="account-item">
+                        <div class="account-role">普通用户（USER）</div>
+                        <div class="account-cred"><code>OFFICE_USER_PASSWORD</code></div>
+                        <p class="muted">对话与业务查询演示</p>
+                    </div>
+                </div>
+                <p class="muted tip-line">所有密钥与密码请通过环境变量或 <code>application-local.properties</code> 注入，切勿提交到仓库。</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script th:inline="javascript">
+  window.DASHBOARD_DATA = {
+    regions: /*[[${stats.regionRanking()}]]*/ [],
+    trend: /*[[${stats.recentTrend()}]]*/ [],
+    tools: /*[[${stats.toolUsage()}]]*/ {}
+  };
+</script>
+<script th:src="@{/js/admin-dashboard.js}"></script>
+</body>
+</html>
